@@ -1,0 +1,1 @@
+{"version":3,"file":"sarif.d.ts","sourceRoot":"","sources":["../../src/reporters/sarif.ts"],"names":[],"mappings":"AAAA,OAAO,KAAK,EAAY,sBAAsB,EAAE,MAAM,aAAa,CAAC;AAqBpE,wBAAgB,aAAa,CAC3B,OAAO,EAAE,sBAAsB,GAAG,sBAAsB,EAAE,EAC1D,WAAW,SAAU,GACpB,MAAM,CAAC,MAAM,EAAE,OAAO,CAAC,CA0EzB"}

@@ -1,0 +1,61 @@
+name: 'Actions Aegis Security Audit'
+description: 'Zero-dependency GitHub Actions supply-chain security compiler, multi-hop taint analyzer, and SARIF 2.1.0 reporter.'
+author: 'Vu Van Huy (@huyvv533)'
+
+branding:
+  icon: 'shield'
+  color: 'blue'
+
+inputs:
+  path:
+    description: 'Workflow file or directory path to audit'
+    required: false
+    default: '.github/workflows'
+  fail-on:
+    description: 'Minimum finding severity to fail the build (critical, high, medium, low, none)'
+    required: false
+    default: 'high'
+  sarif-output:
+    description: 'Optional output path for OASIS SARIF 2.1.0 report'
+    required: false
+    default: ''
+  summary:
+    description: 'Write Markdown security report to GITHUB_STEP_SUMMARY'
+    required: false
+    default: 'true'
+
+outputs:
+  score:
+    description: 'Minimum workflow security score (0-100)'
+    value: ${{ steps.aegis.outputs.score }}
+  grade:
+    description: 'Security grade (A+ to F)'
+    value: ${{ steps.aegis.outputs.grade }}
+  findings-count:
+    description: 'Total number of security findings detected'
+    value: ${{ steps.aegis.outputs.findings-count }}
+  critical-count:
+    description: 'Total critical findings detected'
+    value: ${{ steps.aegis.outputs.critical-count }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Run Actions Aegis Security Scan
+      id: aegis
+      shell: bash
+      env:
+        AEGIS_PATH: ${{ inputs.path }}
+        AEGIS_FAIL_ON: ${{ inputs.fail-on }}
+        AEGIS_SARIF: ${{ inputs.sarif-output }}
+        AEGIS_SUMMARY: ${{ inputs.summary }}
+      run: |
+        set -e
+        CLI="${{ github.action_path }}/bin/actions-aegis.mjs"
+        if [ -n "$AEGIS_SARIF" ]; then
+          node "$CLI" scan "$AEGIS_PATH" --format sarif --output "$AEGIS_SARIF" --fail-on none
+        fi
+        if [ "$AEGIS_SUMMARY" = "true" ] && [ -n "$GITHUB_STEP_SUMMARY" ]; then
+          node "$CLI" scan "$AEGIS_PATH" --format markdown --fail-on none >> "$GITHUB_STEP_SUMMARY"
+        fi
+        node "$CLI" scan "$AEGIS_PATH" --fail-on "$AEGIS_FAIL_ON" --github-annotations --github-outputs

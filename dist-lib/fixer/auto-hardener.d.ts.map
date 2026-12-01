@@ -1,0 +1,1 @@
+{"version":3,"file":"auto-hardener.d.ts","sourceRoot":"","sources":["../../src/fixer/auto-hardener.ts"],"names":[],"mappings":"AAQA,OAAO,KAAK,EAEV,gBAAgB,EAGjB,MAAM,aAAa,CAAC;AAmBrB,wBAAgB,iBAAiB,CAAC,QAAQ,EAAE,MAAM,EAAE,QAAQ,EAAE,MAAM,EAAE,QAAQ,EAAE,MAAM,GAAG,MAAM,CAuF9F;AAkQD,wBAAgB,kBAAkB,CAChC,MAAM,EAAE,MAAM,EACd,QAAQ,SAA6B,GACpC,gBAAgB,CA6ClB"}

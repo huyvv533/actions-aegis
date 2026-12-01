@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Actions Aegis Studio — GitHub Actions Supply-Chain Compiler &amp; Auto-Hardener</title>
+  <meta name="description" content="Zero-dependency GitHub Actions security compiler, multi-hop taint-flow analyzer, lossless auto-hardening codemod engine, and SARIF 2.1.0 exporter running 100% locally in your browser." />
+  <style>
+    :root {
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #F8FAFC;
+      --azure: #0284C7;
+      --azure-bright: #0EA5E9;
+      --gold: #F59E0B;
+      --gold-bright: #FBBF24;
+      --emerald: #10B981;
+      --crimson: #DC2626;
+      --ink: #0F172A;
+      --ink-muted: #475569;
+      --border: #E2E8F0;
+      --spring: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 8% 6%, rgba(14, 165, 233, 0.14), transparent 40%),
+        radial-gradient(circle at 92% 10%, rgba(245, 158, 11, 0.13), transparent 36%),
+        radial-gradient(circle at 50% 95%, rgba(16, 185, 129, 0.09), transparent 45%),
+        var(--bg-subtle);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    .shell {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 22px 20px 56px;
+      display: grid;
+      gap: 18px;
+    }
+
+    .topbar {
+      position: relative;
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(16px) saturate(170%);
+      border: 1px solid rgba(2, 132, 199, 0.20);
+      border-radius: 22px;
+      padding: 20px 24px;
+      box-shadow: 0 18px 42px -22px rgba(15, 23, 42, 0.16);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      overflow: hidden;
+    }
+
+    .topbar::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 4px;
+      background: linear-gradient(90deg, var(--azure), var(--gold), var(--emerald));
+    }
+
+    .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-shield {
+      width: 42px;
+      height: 42px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, var(--azure), var(--azure-bright));
+      color: #FFFFFF;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 18px;
+      box-shadow: 0 10px 22px -10px rgba(2, 132, 199, 0.65);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(20px, 2.3vw, 27px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .tagline {
+      margin: 2px 0 0;
+      font-size: 13.5px;
+      color: var(--ink-muted);
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .chip {
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: #FFFFFF;
+      color: var(--ink);
+      text-decoration: none;
+    }
+
+    .chip-azure { background: rgba(2, 132, 199, 0.09); color: #0369A1; border-color: rgba(2, 132, 199, 0.25); }
+    .chip-gold { background: rgba(245, 158, 11, 0.12); color: #B45309; border-color: rgba(245, 158, 11, 0.30); }
+    .chip-emerald { background: rgba(16, 185, 129, 0.12); color: #047857; border-color: rgba(16, 185, 129, 0.30); }
+
+    .preset-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 12px;
+    }
+
+    .preset-btn {
+      text-align: left;
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(12px) saturate(160%);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 13px 15px;
+      cursor: pointer;
+      transition: transform 0.25s var(--spring), border-color 0.25s var(--spring), box-shadow 0.25s var(--spring);
+    }
+
+    .preset-btn:hover {
+      transform: translateY(-2px);
+      border-color: rgba(2, 132, 199, 0.45);
+      box-shadow: 0 12px 26px -18px rgba(2, 132, 199, 0.35);
+    }
+
+    .preset-btn.active {
+      border: 1.5px solid transparent;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.97), rgba(255, 255, 255, 0.97)),
+        linear-gradient(125deg, var(--azure), var(--gold), var(--emerald));
+      background-origin: border-box;
+      background-clip: padding-box, border-box;
+    }
+
+    .preset-btn strong {
+      display: block;
+      font-size: 13.5px;
+      color: var(--ink);
+    }
+
+    .preset-btn span {
+      display: block;
+      margin-top: 3px;
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(340px, 1.05fr) minmax(360px, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 1020px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: rgba(255, 255, 255, 0.90);
+      backdrop-filter: blur(16px) saturate(170%);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px 20px;
+      box-shadow: 0 14px 32px -20px rgba(15, 23, 42, 0.14);
+    }
+
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .panel-title {
+      font-size: 15.5px;
+      font-weight: 800;
+      margin: 0;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 8px 13px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.2s var(--spring), filter 0.2s ease;
+    }
+
+    .btn:hover { transform: translateY(-1.5px); filter: brightness(1.04); }
+    .btn:active { transform: scale(0.98); }
+
+    .btn-azure { background: linear-gradient(135deg, var(--azure), var(--azure-bright)); color: #FFFFFF; }
+    .btn-gold { background: linear-gradient(135deg, #D97706, var(--gold)); color: #FFFFFF; }
+    .btn-emerald { background: linear-gradient(135deg, #059669, var(--emerald)); color: #FFFFFF; }
+    .btn-outline { background: #FFFFFF; color: var(--ink); border: 1px solid #CBD5E1; }
+
+    textarea.yaml-editor {
+      width: 100%;
+      min-height: 495px;
+      border-radius: 14px;
+      border: 1px solid #CBD5E1;
+      background: #F8FAFC;
+      color: var(--ink);
+      padding: 14px;
+      font-family: "Cascadia Code", "JetBrains Mono", "Consolas", monospace;
+      font-size: 12.5px;
+      line-height: 1.55;
+      resize: vertical;
+      tab-size: 2;
+      outline: none;
+    }
+
+    textarea.yaml-editor:focus {
+      border-color: var(--azure);
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.14);
+    }
+
+    .diff-box {
+      width: 100%;
+      min-height: 495px;
+      max-height: 600px;
+      overflow: auto;
+      border-radius: 14px;
+      border: 1px solid #CBD5E1;
+      background: #0F172A;
+      color: #E2E8F0;
+      padding: 14px;
+      font-family: "Cascadia Code", "Consolas", monospace;
+      font-size: 12px;
+      line-height: 1.5;
+      white-space: pre;
+    }
+
+    .score-grid {
+      display: grid;
+      grid-template-columns: 150px 1fr;
+      gap: 16px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    @media (max-width: 560px) {
+      .score-grid { grid-template-columns: 1fr; }
+    }
+
+    .gauge-card {
+      text-align: center;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 10px;
+    }
+
+    .gauge-num {
+      font-size: 36px;
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: -0.03em;
+    }
+
+    .gauge-grade {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 3px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .bars {
+      display: grid;
+      gap: 8px;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 140px 1fr 42px;
+      gap: 10px;
+      align-items: center;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    .bar-track {
+      height: 8px;
+      border-radius: 999px;
+      background: #E2E8F0;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.35s var(--spring), background 0.25s ease;
+    }
+
+    .cost-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .metric-pill {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 11px;
+    }
+
+    .metric-pill small {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+    }
+
+    .metric-pill strong {
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .tab-bar {
+      display: flex;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 6px 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      color: var(--ink-muted);
+    }
+
+    .tab-btn.active {
+      background: rgba(2, 132, 199, 0.12);
+      border-color: rgba(2, 132, 199, 0.45);
+      color: #0369A1;
+    }
+
+    .findings-list {
+      display: grid;
+      gap: 10px;
+      max-height: 390px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .finding-card {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-left-width: 4px;
+      border-radius: 12px;
+      padding: 11px 13px;
+      cursor: pointer;
+      transition: transform 0.2s var(--spring), box-shadow 0.2s var(--spring);
+    }
+
+    .finding-card:hover {
+      transform: translateY(-1.5px);
+      box-shadow: 0 8px 18px -14px rgba(15, 23, 42, 0.25);
+    }
+
+    .sev-critical { border-left-color: var(--crimson); }
+    .sev-high { border-left-color: #EA580C; }
+    .sev-medium { border-left-color: var(--gold); }
+    .sev-low { border-left-color: var(--azure); }
+
+    .finding-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .badge {
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 11px;
+      text-transform: uppercase;
+    }
+
+    .b-critical { background: #FEE2E2; color: #B91C1C; }
+    .b-high { background: #FFEDD5; color: #C2410C; }
+    .b-medium { background: #FEF3C7; color: #B45309; }
+    .b-low { background: #E0F2FE; color: #0369A1; }
+
+    .finding-msg {
+      margin: 5px 0 4px;
+      font-size: 12.5px;
+      color: var(--ink-muted);
+    }
+
+    .taint-chain {
+      margin-top: 4px;
+      background: #FEF2F2;
+      border: 1px solid #FECACA;
+      color: #991B1B;
+      border-radius: 7px;
+      padding: 4px 8px;
+      font-family: "Cascadia Code", monospace;
+      font-size: 11.5px;
+    }
+
+    .dag-box {
+      width: 100%;
+      overflow-x: auto;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px;
+    }
+
+    .code-out {
+      margin: 0;
+      background: #0F172A;
+      color: #E2E8F0;
+      border-radius: 12px;
+      padding: 13px;
+      font-family: "Cascadia Code", monospace;
+      font-size: 12px;
+      max-height: 360px;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand-title">
+        <div class="brand-shield">AE</div>
+        <div>
+          <h1>Actions Aegis Studio</h1>
+          <p class="tagline">Zero-Dependency GitHub Actions Security Compiler, Multi-Hop <code>${{ }}</code> Taint Engine &amp; Auto-Hardener</p>
+        </div>
+      </div>
+      <div class="chip-row">
+        <span class="chip chip-azure">14 Rules (AEGIS-001..014)</span>
+        <span class="chip chip-gold">Verified 40-char Action SHAs</span>
+        <span class="chip chip-emerald">100% Client-Side · OASIS SARIF 2.1.0</span>
+        <a class="chip" href="https://github.com/huyvv533/actions-aegis" target="_blank" rel="noopener">GitHub Repo ↗</a>
+      </div>
+    </header>
+
+    <section id="preset-strip" class="preset-strip" aria-label="Workflow Presets"></section>
+
+    <main class="workspace">
+      <section class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Workflow YAML Input</h2>
+          <div class="btn-row">
+            <button id="btn-toggle-diff" class="btn btn-outline">View Unified Diff</button>
+            <button id="btn-harden" class="btn btn-emerald">Auto-Harden YAML</button>
+            <button id="btn-copy-yaml" class="btn btn-azure">Copy YAML</button>
+          </div>
+        </div>
+        <textarea id="yaml-editor" class="yaml-editor" spellcheck="false" aria-label="GitHub Actions Workflow YAML"></textarea>
+        <pre id="diff-view" class="diff-box" hidden></pre>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Security Posture &amp; Taint Telemetry</h2>
+          <div class="btn-row">
+            <button id="btn-copy-sarif" class="btn btn-gold">Download SARIF 2.1.0</button>
+            <button id="btn-copy-md" class="btn btn-outline">Copy Markdown</button>
+          </div>
+        </div>
+
+        <div class="score-grid">
+          <div class="gauge-card">
+            <div id="score-num" class="gauge-num">100</div>
+            <div id="score-grade" class="gauge-grade">Grade A+</div>
+            <div id="score-counts" style="margin-top:6px; font-size:11.5px; color:var(--ink-muted);">0 findings</div>
+          </div>
+          <div id="breakdown-bars" class="bars"></div>
+        </div>
+
+        <div id="cost-strip" class="cost-strip"></div>
+
+        <div class="tab-bar">
+          <button class="tab-btn active" data-tab="findings">Findings (<span id="tab-count">0</span>)</button>
+          <button class="tab-btn" data-tab="dag">Execution &amp; Taint DAG</button>
+          <button class="tab-btn" data-tab="sarif">SARIF 2.1.0 Preview</button>
+        </div>
+
+        <div id="pane-findings" class="findings-list"></div>
+        <div id="pane-dag" class="dag-box" hidden></div>
+        <pre id="pane-sarif" class="code-out" hidden></pre>
+      </section>
+    </main>
+  </div>
+  <script type="module" src="/src/web/main.ts"></script>
+</body>
+</html>
