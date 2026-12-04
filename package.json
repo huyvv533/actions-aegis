@@ -1,8 +1,9 @@
 {
   "name": "actions-aegis",
-  "version": "1.0.0",
-  "description": "Zero-dependency GitHub Actions supply-chain security compiler, multi-hop ${{ }} taint-flow analyzer, lossless auto-hardening codemod engine, DAG cost simulator, and OASIS SARIF 2.1.0 reporter.",
+  "version": "1.1.0",
+  "description": "Zero-dependency GitHub Actions supply-chain security compiler (AEGIS-001..AEGIS-016), multi-hop ${{ }} taint-flow analyzer, lossless auto-hardening codemod engine, DAG cost simulator, and OASIS SARIF 2.1.0 reporter.",
   "type": "module",
+  "types": "./dist-lib/index.d.ts",
   "license": "MIT",
   "author": "Vu Van Huy (@huyvv533)",
   "repository": {

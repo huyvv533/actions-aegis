@@ -70,6 +70,11 @@ export interface WorkflowJobIR {
         line: number;
     }>;
     outputsLine?: number;
+    containerImages?: Array<{
+        label: string;
+        image: string;
+        line: number;
+    }>;
     envVars: Map<string, {
         value: string;
         line: number;

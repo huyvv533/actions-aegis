@@ -22,7 +22,7 @@ flowchart LR
     YAML["Workflow YAML (.github/workflows/*.yml)"] --> AST["Zero-Dep YAML 1.2 AST + Line Spans"]
     AST --> IR["Workflow IR (Triggers, Permissions, Jobs, Steps, Outputs)"]
     IR --> Taint["Multi-Hop ${{ }} Taint Engine (Direct -> GITHUB_OUTPUT -> needs.*.outputs)"]
-    IR --> Rules["14 Rules (AEGIS-001..AEGIS-014) + Weighted Score (0-100)"]
+    IR --> Rules["16 Rules (AEGIS-001..AEGIS-016) + Weighted Score (0-100)"]
     Taint --> Rules
     Rules --> Fixer["Lossless Codemod Auto-Hardener + Unified Diff"]
     Rules --> Reporters["CLI / SARIF 2.1.0 / GitHub Step Summary / DAG Cost SVG"]
@@ -30,7 +30,7 @@ flowchart LR
 
 ---
 
-## Security Rule Coverage (`AEGIS-001` .. `AEGIS-014`)
+## Security Rule Coverage (`AEGIS-001` .. `AEGIS-016`)
 
 | Rule ID | Severity | CWE | OWASP CI/CD | Detection | Auto-Fix |
 | :--- | :--- | :--- | :--- | :--- | :---: |
@@ -48,16 +48,18 @@ flowchart LR
 | `AEGIS-012` | Critical | CWE-269 | CICD-SEC-01 | `self-hosted` runner exposed to untrusted public triggers (`pull_request`, `issue_comment`, etc.) | Manual |
 | `AEGIS-013` | High | CWE-841 | CICD-SEC-01 | Circular `needs:` dependency cycle or reference to an undefined job ID | Manual |
 | `AEGIS-014` | High / Med | CWE-284 | CICD-SEC-06 | OIDC `id-token: write` enabled on pull requests or without a protected `environment:` | Manual |
+| `AEGIS-015` | High | CWE-829 | CICD-SEC-08 | Job `container:` or `services:` Docker image unpinned without immutable `@sha256:` digest | Manual |
+| `AEGIS-016` | Critical | CWE-94 | CICD-SEC-03 | Direct or multi-hop untrusted `${{ ... }}` expression interpolated into `actions/github-script` `with.script` | Manual |
 
 ---
 
-## Use as a Reusable GitHub Action (`v1.0.0`)
+## Use as a Reusable GitHub Action (`v1.1.0`)
 
 Add **Actions Aegis** directly to any repository workflow (zero npm install step required — precompiled ESM bundle runs in under 100 ms):
 
 ```yaml
 - name: Audit GitHub Actions Security
-  uses: huyvv533/actions-aegis@v1.0.0
+  uses: huyvv533/actions-aegis@v1.1.0
   with:
     path: '.github/workflows'
     fail-on: 'high'

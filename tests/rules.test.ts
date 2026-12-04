@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { analyzeWorkflow } from '../src/index.js';
 
-describe('Security Rule Engine (AEGIS-001 .. AEGIS-014)', () => {
+describe('Security Rule Engine (AEGIS-001 .. AEGIS-016)', () => {
   it('flags Pwn Request checkout, workflow_run artifact RCE, self-hosted PR exposure, and remote shell pipe', () => {
     const yaml = `name: Risky
 on:
@@ -72,5 +72,45 @@ jobs:
     expect(ruleIds).toContain('AEGIS-008');
     expect(ruleIds).toContain('AEGIS-013');
     expect(res.findings.some((f) => f.message.includes('ghost_job'))).toBe(true);
+  });
+
+  it('detects AEGIS-015 unpinned job container/services images and AEGIS-016 actions/github-script injection', () => {
+    const yaml = `on: issue_comment
+permissions:
+  contents: read
+concurrency:
+  group: triage
+  cancel-in-progress: true
+jobs:
+  triage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container: node:20-alpine
+    services:
+      postgres:
+        image: postgres:16
+    steps:
+      - uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea
+        with:
+          script: |
+            const body = "\${{ github.event.comment.body }}";
+            console.log(body);
+`;
+    const res = analyzeWorkflow(yaml);
+    const ruleIds = res.findings.map((f) => f.ruleId);
+    expect(ruleIds.filter((r) => r === 'AEGIS-015')).toHaveLength(2);
+    expect(ruleIds).toContain('AEGIS-016');
+
+    const pinnedYaml = yaml
+      .replace(
+        'container: node:20-alpine',
+        'container: node:20-alpine@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
+      )
+      .replace(
+        'image: postgres:16',
+        'image: postgres:16@sha256:fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210',
+      );
+    const resPinned = analyzeWorkflow(pinnedYaml);
+    expect(resPinned.findings.some((f) => f.ruleId === 'AEGIS-015')).toBe(false);
   });
 });

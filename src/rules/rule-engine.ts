@@ -116,9 +116,9 @@ function computeScores(findings: SecurityFinding[]): {
     const p = penaltyByWeight[f.severity];
     totalPenalty += p;
 
-    if (f.ruleId === 'AEGIS-003' || f.ruleId === 'AEGIS-005' || f.ruleId === 'AEGIS-008') {
+    if (f.ruleId === 'AEGIS-003' || f.ruleId === 'AEGIS-005' || f.ruleId === 'AEGIS-008' || f.ruleId === 'AEGIS-015') {
       sc = Math.max(0, sc - p * 1.4);
-    } else if (f.ruleId === 'AEGIS-001' || f.ruleId === 'AEGIS-002' || f.ruleId === 'AEGIS-006') {
+    } else if (f.ruleId === 'AEGIS-001' || f.ruleId === 'AEGIS-002' || f.ruleId === 'AEGIS-006' || f.ruleId === 'AEGIS-016') {
       inj = Math.max(0, inj - p * 1.3);
     } else if (
       f.ruleId === 'AEGIS-004' ||
@@ -400,6 +400,28 @@ export function evaluateSecurityRules(doc: WorkflowDocument): {
       }
     }
 
+    // AEGIS-015: Unpinned job container or services Docker image without @sha256 digest
+    for (const cImg of job.containerImages ?? []) {
+      const cleanImg = cImg.image.trim().replace(/^['"]|['"]$/g, '');
+      if (cleanImg && !/@sha256:[0-9a-f]{64}/i.test(cleanImg)) {
+        findings.push({
+          ruleId: 'AEGIS-015',
+          severity: 'high',
+          cwe: 'CWE-829',
+          owaspCicd: 'CICD-SEC-08',
+          title: `Unpinned \`${cImg.label}\` container image \`${cleanImg}\` lacks \`@sha256:\` digest`,
+          message: `Job \`${job.id}\` runs \`${cImg.label}\` from mutable image tag \`${cleanImg}\` without an immutable SHA-256 digest, exposing runner secrets and workspace code to registry tag hijacking.`,
+          remediation: 'Pin container and service images to an immutable digest (`image: <repo>:<tag>@sha256:<64-hex-digest>`).',
+          filePath: doc.filePath,
+          line: cImg.line,
+          endLine: cImg.line,
+          column: 1,
+          jobId: job.id,
+          autoFixable: false,
+        });
+      }
+    }
+
     let jobDownloadedArtifactInWorkflowRun = false;
 
     for (const step of job.steps) {
@@ -455,6 +477,39 @@ export function evaluateSecurityRules(doc: WorkflowDocument): {
         // Track artifact download on workflow_run (AEGIS-005)
         if (isWorkflowRun && cleanUses.startsWith('actions/download-artifact@')) {
           jobDownloadedArtifactInWorkflowRun = true;
+        }
+
+        // AEGIS-016: Untrusted ${{ ... }} expression interpolated inside actions/github-script with.script
+        if (cleanUses.startsWith('actions/github-script@')) {
+          const scriptArg = step.withArgs.get('script');
+          if (scriptArg) {
+            const scriptExprs = extractExpressions(scriptArg.value, scriptArg.line);
+            const seenScriptExprs = new Set<string>();
+            for (const occ of scriptExprs) {
+              if (seenScriptExprs.has(occ.raw)) continue;
+              const taint = resolveExpressionTaint(occ.inner, job.id, taintGraph);
+              if (taint) {
+                seenScriptExprs.add(occ.raw);
+                findings.push({
+                  ruleId: 'AEGIS-016',
+                  severity: 'critical',
+                  cwe: 'CWE-94',
+                  owaspCicd: 'CICD-SEC-03',
+                  title: `Untrusted expression \`${occ.raw}\` injected into \`actions/github-script\` code`,
+                  message: `Interpolating \`${occ.raw}\` directly inside \`with.script\` allows attacker-controlled PR/issue text to break out of JavaScript literals and execute arbitrary Node.js code with the workflow's \`github\` API client.`,
+                  remediation: 'Pass untrusted expressions through step `env:` and read `process.env.UNTRUSTED_VAL` inside `script:`.',
+                  filePath: doc.filePath,
+                  line: occ.line,
+                  endLine: occ.line,
+                  column: occ.column,
+                  jobId: job.id,
+                  stepIndex: step.index,
+                  taintPath: taint.taintPath,
+                  autoFixable: false,
+                });
+              }
+            }
+          }
         }
 
         // AEGIS-003 & AEGIS-008: Unpinned action ref or unpinned docker:// image

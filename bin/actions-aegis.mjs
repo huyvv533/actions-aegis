@@ -9,7 +9,7 @@ import {
   toSarifReport,
 } from '../dist-lib/index.js';
 
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 const SEVERITY_RANK = { critical: 4, high: 3, medium: 2, low: 1, none: 99 };
 
 function printHelp() {

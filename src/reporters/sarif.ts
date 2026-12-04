@@ -21,7 +21,7 @@ function mapSeverityToSecurityScore(sev: Severity): string {
 
 export function toSarifReport(
   results: WorkflowAnalysisResult | WorkflowAnalysisResult[],
-  toolVersion = '1.0.0',
+  toolVersion = '1.1.0',
 ): Record<string, unknown> {
   const list = Array.isArray(results) ? results : [results];
   const allFindings = list.flatMap((r) => r.findings);

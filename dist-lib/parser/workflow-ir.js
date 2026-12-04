@@ -170,6 +170,51 @@ export function compileWorkflowIR(source, filePath = '.github/workflows/ci.yml')
             const outputsNode = getChild(jobNode, 'outputs');
             const jobEnvNode = getChild(jobNode, 'env');
             const stepsNode = getChild(jobNode, 'steps');
+            const containerNode = getChild(jobNode, 'container');
+            const servicesNode = getChild(jobNode, 'services');
+            const containerImages = [];
+            if (containerNode) {
+                if (containerNode.kind === 'scalar' && containerNode.value !== null) {
+                    containerImages.push({
+                        label: 'container',
+                        image: String(containerNode.value),
+                        line: containerNode.span.startLine,
+                    });
+                }
+                else if (containerNode.kind === 'map') {
+                    const imgNode = getChild(containerNode, 'image');
+                    const imgStr = asString(imgNode);
+                    if (imgStr) {
+                        containerImages.push({
+                            label: 'container',
+                            image: imgStr,
+                            line: imgNode?.span.startLine ?? containerNode.span.startLine,
+                        });
+                    }
+                }
+            }
+            if (servicesNode && servicesNode.kind === 'map' && servicesNode.children) {
+                for (const [svcName, svcNode] of servicesNode.children.entries()) {
+                    if (svcNode.kind === 'scalar' && svcNode.value !== null) {
+                        containerImages.push({
+                            label: `services.${svcName}`,
+                            image: String(svcNode.value),
+                            line: svcNode.span.startLine,
+                        });
+                    }
+                    else if (svcNode.kind === 'map') {
+                        const imgNode = getChild(svcNode, 'image');
+                        const imgStr = asString(imgNode);
+                        if (imgStr) {
+                            containerImages.push({
+                                label: `services.${svcName}`,
+                                image: imgStr,
+                                line: imgNode?.span.startLine ?? svcNode.span.startLine,
+                            });
+                        }
+                    }
+                }
+            }
             const { hasMatrix, factor } = computeMatrixFactor(strategyNode);
             let environmentName;
             if (envProtectionNode?.kind === 'scalar' && envProtectionNode.value !== null) {
@@ -201,6 +246,7 @@ export function compileWorkflowIR(source, filePath = '.github/workflows/ci.yml')
                 matrixFactor: factor,
                 outputs: parseStringMap(outputsNode),
                 outputsLine: outputsNode?.span.startLine,
+                containerImages,
                 envVars: parseStringMap(jobEnvNode),
                 steps: parseSteps(stepsNode),
                 span: jobNode.span,

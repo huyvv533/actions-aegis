@@ -17,7 +17,7 @@ function mapSeverityToSecurityScore(sev) {
             return '2.5';
     }
 }
-export function toSarifReport(results, toolVersion = '1.0.0') {
+export function toSarifReport(results, toolVersion = '1.1.0') {
     const list = Array.isArray(results) ? results : [results];
     const allFindings = list.flatMap((r) => r.findings);
     const ruleMap = new Map();
